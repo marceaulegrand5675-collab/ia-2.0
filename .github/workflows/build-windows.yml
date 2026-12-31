@@ -1,1 +1,43 @@
 
+name: Build NEURA AI Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Recuperer les fichiers
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installer Inno Setup
+        run: choco install innosetup -y
+
+      - name: Installer les dependances Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Construire NEURA AI
+        shell: powershell
+        run: |
+          Set-ExecutionPolicy -Scope Process Bypass
+          .\build_release.ps1
+
+      - name: Publier le Setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEURA_AI_Setup
+          path: dist/NEURA_AI_Setup.exe
+          if-no-files-found: error
